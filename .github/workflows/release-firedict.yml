@@ -1,4 +1,4 @@
-name: Create Releases (data from FireDict)
+name: Release (FireDict)
 
 on:
   push:
@@ -21,7 +21,9 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v6
+      with:
+        persist-credentials: false
 
     - name: Determine version
       id: get_version
@@ -31,10 +33,9 @@ jobs:
         elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
           echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
         fi
-        echo "version: ${{ steps.get_version.outputs.version }}"
 
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@8d9ed9ac5b5349cb32a66bb81d1a1499cddbe391  # v5
       with:
         python-version: "3.12"
 
@@ -55,33 +56,18 @@ jobs:
         rm gcide.zip
 
     - name: Convert with pyglossary and python scripts
+      env:
+        VERSION: ${{ steps.get_version.outputs.version }}
       run: |
-        version="${{ steps.get_version.outputs.version }}"
-        filename=gcide-${version}
+        filename=gcide-${VERSION}
         dictname=GCIDE
-
-        # tabfile
         pyglossary ./gcide/stardict.ifo ./_${filename}.txt --read-format=Stardict --write-format=Tabfile --name=GCIDE
-
-        # tabfile-formatted
         python cache/firedict_text_format.py _${filename}.txt _${filename}-formatted.txt
-
-        # stardict
         pyglossary ./_${filename}-formatted.txt ./${filename}-stardict --read-format=Tabfile --write-format=Stardict --name=${dictname}
-
-        # tabfile-formatted-html2ansi
         python cache/firedict_html2ansi.py _${filename}-formatted.txt _${filename}-formatted-html2ansi.txt
-
-        # sdcv
         pyglossary ./_${filename}-formatted-html2ansi.txt ./${filename}-sdcv --read-format=Tabfile --write-format=Stardict --name=${dictname}
-
-        # dictd
         pyglossary ./_${filename}-formatted-html2ansi.txt ./${filename}-dictd --read-format=Tabfile --write-format=DictOrg --write-options="dictzip=true" --name=${dictname}
-
-        # yomichan
         pyglossary ./_${filename}-formatted.txt ./${filename}-yomichan.zip --read-format=Tabfile --write-format=Yomichan --name=${dictname}
-
-        # aard2
         pyglossary ./_${filename}-formatted.txt ./${filename}-aard2.slob --read-format=Tabfile --write-format=Aard2Slob --name=${dictname}
 
     - name: ZIP stardict
@@ -105,9 +91,11 @@ jobs:
         done
 
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@v3
-      with:
-        tag_name: ${{ steps.get_version.outputs.version }}
-        name: ${{ steps.get_version.outputs.version }}
-        files: |
-          *.{txt,zip,slob}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.get_version.outputs.version }}
+      run: |
+        gh release create "$VERSION" \
+          *.txt *.zip *.slob \
+          --title "$VERSION" \
+          --generate-notes
