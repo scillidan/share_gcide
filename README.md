@@ -1,6 +1,6 @@
 # share_gcide
 
-[![Create Releases](https://github.com/scillidan/share_gcide/actions/workflows/releases.yml/badge.svg)](https://github.com/scillidan/share_gcide/actions/workflows/releases.yml) [![Create Releases (data from FireDict)](https://github.com/scillidan/share_gcide/actions/workflows/firedict_releases.yml/badge.svg)](https://github.com/scillidan/share_gcide/actions/workflows/firedict_releases.yml)
+[![Release](https://github.com/scillidan/share_gcide/actions/workflows/release.yml/badge.svg)](https://github.com/scillidan/share_gcide/actions/workflows/release.yml) [![Release (data from FireDict)](https://github.com/scillidan/share_gcide/actions/workflows/firedict_release.yml/badge.svg)](https://github.com/scillidan/share_gcide/actions/workflows/firedict_release.yml)
 
 The data of `gcide-$version` is from [GNU CIDE](https://gcide.gnu.org.ua/download).
 
