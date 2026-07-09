@@ -1,4 +1,4 @@
-name: Create Releases (data from FireDict)
+name: Release
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
         description: 'Release version (e.g., v1.0.0)'
         required: true
         type: string
-        default: 'w108121'
+        default: '0.54'
 
 permissions:
   contents: write
@@ -21,7 +21,9 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v5
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v6
+      with:
+        persist-credentials: false
 
     - name: Determine version
       id: get_version
@@ -33,44 +35,46 @@ jobs:
         fi
         echo "version: ${{ steps.get_version.outputs.version }}"
 
-    - name: Set up Python 3.11
-      uses: actions/setup-python@v4
-      with:
-        python-version: "3.11"
-
     - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y zip
+        sudo apt-get install -y zip unzip
 
-    - name: Install Python packages
-      run: pip install pyglossary lxml beautifulsoup4 python-idzip tqdm pyicu
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
 
-    - name: (GCIDE) Download gcide.zip from FireDict
-      run: curl -LO "http://tovotu.de/data/stardict/gcide.zip"
+    - name: Install pyglossary and dependencies
+      run: pip install pyglossary lxml beautifulsoup4 python-idzip tqdm pyicu chardet
 
-    - name: (GCIDE) Decompress archive
+    - name: (GCIDE) Download GCIDE files
+      env:
+        VERSION: ${{ steps.get_version.outputs.version }}
       run: |
-        unzip gcide.zip
-        rm gcide.zip
+        filename=gcide-${VERSION}
+        wget https://ftp.gnu.org/gnu/gcide/${filename}.zip
+        unzip ${filename}.zip
+        rm ${filename}.zip
 
     - name: Convert with pyglossary and python scripts
+      env:
+        VERSION: ${{ steps.get_version.outputs.version }}
       run: |
-        version="${{ steps.get_version.outputs.version }}"
-        filename=gcide-${version}
+        filename=gcide-${VERSION}
         dictname=GCIDE
 
         # tabfile
-        pyglossary ./gcide/stardict.ifo ./_${filename}.txt --read-format=Stardict --write-format=Tabfile --name=GCIDE
+        python cide2tabfile.py "${filename}" "_${filename}.txt"
 
         # tabfile-formatted
-        python cache/firedict_text_format.py _${filename}.txt _${filename}-formatted.txt
+        python text_format.py _${filename}.txt _${filename}-formatted.txt
 
         # stardict
         pyglossary ./_${filename}-formatted.txt ./${filename}-stardict --read-format=Tabfile --write-format=Stardict --name=${dictname}
 
         # tabfile-formatted-html2ansi
-        python cache/firedict_html2ansi.py _${filename}-formatted.txt _${filename}-formatted-html2ansi.txt
+        python html2ansi.py _${filename}-formatted.txt _${filename}-formatted-html2ansi.txt
 
         # sdcv
         pyglossary ./_${filename}-formatted-html2ansi.txt ./${filename}-sdcv --read-format=Tabfile --write-format=Stardict --name=${dictname}
@@ -100,14 +104,16 @@ jobs:
 
     - name: Generate SHA256 checksums
       run: |
-        for file in *.{txt,zip,slob}; do
+        for file in *.{txt,log,zip,slob}; do
           sha256sum "$file" > "$file.sha256";
         done
 
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        tag_name: ${{ steps.get_version.outputs.version }}
-        name: ${{ steps.get_version.outputs.version }}
-        files: |
-          *.{txt,zip,slob}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.get_version.outputs.version }}
+      run: |
+        gh release create "$VERSION" \
+          *.txt *.log *.zip *.slob \
+          --title "$VERSION" \
+          --generate-notes
