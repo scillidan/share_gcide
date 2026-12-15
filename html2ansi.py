@@ -48,6 +48,8 @@ def convert(input_file, output_file):
                 meaning = meaning.replace(html, ansi)
 
             meaning = re.sub(r'<a\s+href="([^"]*)">([^<]*)</a>', convert_link, meaning)
+            # Drop leftover source markup (GCIDE tags, stray HTML attributes)
+            meaning = re.sub(r'</?[a-zA-Z][a-zA-Z0-9.]*(?:\s[^<>]*)?/?>', '', meaning)
 
             f_out.write(f"{word}\t{meaning}\n")
 
