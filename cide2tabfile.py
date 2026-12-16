@@ -1,4 +1,4 @@
-# Authors: DeepSeek🧙‍♂️, scillidan🤡
+# Authors: DeepSeek🧙, scillidan🤡
 # Usage: python file.py <input_file> <output_file>
 
 import os

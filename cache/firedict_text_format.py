@@ -1,4 +1,4 @@
-# Authors: GPT-4o mini🧙‍♂️, scillidan🤡
+# Authors: GPT-4o mini🧙, scillidan🤡
 # Usage: python file.py <input_file> <output_file>
 
 import sys
