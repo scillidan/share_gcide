@@ -1,3 +1,7 @@
 *.zip
 *.zip.sig
 *.txt
+dist/
+.venv/
+__pycache__/
+*.pyc

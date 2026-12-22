@@ -11,3 +11,12 @@ The data of `gcide-w108121` is from `gcide.zip` (StarDict) on [Free StarDict dic
 1. Download files from [Releases](https://github.com/scillidan/share_gcide/releases).
 2. Use them in GoldenDict (StarDict).
 3. See preview screenshot [here](asset/).
+
+### Local build
+
+Run `just setup`, then build from an upstream source or Tabfile with `just gen`. Output defaults to `dist/`; add `--format "stardict;sdcv"` for a smaller build. Run `just check` for the same lightweight gate used by Actions. GCIDE keeps its separate source converter:
+
+```sh
+uv run python scripts/cide2tabfile.py gcide-0.54 _gcide-0.54.txt
+just gen _gcide-0.54.txt --version 0.54 --name GCIDE --prefix gcide-0.54
+```
