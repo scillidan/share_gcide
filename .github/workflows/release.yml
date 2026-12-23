@@ -46,7 +46,7 @@ jobs:
         python-version: "3.12"
 
     - name: Install pyglossary and dependencies
-      run: pip install pyglossary lxml beautifulsoup4 python-idzip tqdm pyicu chardet
+      run: pip install -r requirements.txt
 
     - name: (GCIDE) Download GCIDE files
       env:
