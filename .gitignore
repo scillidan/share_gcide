@@ -1,6 +1,7 @@
 *.zip
 *.zip.sig
 *.txt
+!requirements.txt
 dist/
 .venv/
 __pycache__/

@@ -1,0 +1,7 @@
+pyglossary
+lxml
+beautifulsoup4
+python-idzip
+tqdm
+pyicu
+chardet
