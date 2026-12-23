@@ -2,6 +2,5 @@ pyglossary
 lxml
 beautifulsoup4
 python-idzip
-tqdm
 pyicu; sys_platform != "win32"
 chardet
