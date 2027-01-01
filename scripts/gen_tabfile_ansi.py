@@ -1,4 +1,7 @@
-#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = []
+# ///
 """Convert a formatted HTML Tabfile to an ANSI Tabfile for sdcv/dictd."""
 
 import argparse
@@ -64,7 +67,8 @@ def main() -> None:
     args = parser.parse_args()
     source = Path(args.input_file)
     target = Path(args.output_file)
-    target.write_text(convert(source.read_text(encoding="utf-8")), encoding="utf-8")
+    with open(target, "w", encoding="utf-8", newline="\n") as f:
+        f.write(convert(source.read_text(encoding="utf-8")))
     print(f"Conversion completed: {source} to {target}")
 
 

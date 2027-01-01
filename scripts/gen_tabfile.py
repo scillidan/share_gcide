@@ -1,12 +1,15 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = []
+# ///
 # Authors: MiniMax-M2.1🧙, perplexity.ai🧙, scillidan🤡
 # Usage: python src_tabfile_text_format.py <input_file> <output_file>
 
 import os
-import sys
 import re
-import ast
-from html import unescape
+import sys
 from collections import Counter
+from html import unescape
 
 # Replace control characters
 CONTROL_CHARS_RE = re.compile(r"[\x00-\x1F]")
@@ -686,7 +689,7 @@ def check_tags(output_file, log_file):
         if prefix not in defined_prefixes:
             unmapped[prefix] += 1
 
-    with open(log_file, "w", encoding="utf-8") as log:
+    with open(log_file, "w", encoding="utf-8", newline="\n") as log:
         log.write("Missing tags:\n")
         for prefix, count in sorted(unmapped.items(), key=lambda x: (-x[1], x[0])):
             log.write(f"<{prefix}/>\t{count}\n")
@@ -721,13 +724,15 @@ def main():
             print(f"Processed {i + 1}/{len(entries)} entries...")
 
     print("Writing output file...")
-    with open(output_file, "w", encoding="utf-8") as f:
-        f.write("\n".join(results))
+    with open(output_file, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(results) + ("\n" if results else ""))
 
     print(f"✅ Done! Processed {len(results)} entries in total")
 
     filename = os.path.splitext(os.path.basename(output_file))[0]
-    check_log = filename + "_check_tags.log"
+    check_log = os.path.join(
+        os.path.dirname(os.path.abspath(output_file)), filename + "_check_tags.log"
+    )
     check_tags(output_file, check_log)
 
 

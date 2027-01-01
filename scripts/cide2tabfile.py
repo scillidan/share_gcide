@@ -1,10 +1,15 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["chardet"]
+# ///
 # Authors: DeepSeek🧙, scillidan🤡
 # Usage: python file.py <input_file> <output_file>
 
-import os
-import sys
 import glob
 import logging
+import os
+import sys
+
 import chardet
 
 
@@ -34,8 +39,10 @@ def detect_encoding(file_path):
             if not encoding or confidence < 0.7:
                 return "us-ascii", confidence
             return encoding.lower(), confidence
-    except Exception as e:
-        logging.warning(f"Error detecting encoding for {file_path}: {e}")
+    except OSError as e:
+        logging.getLogger("cide_converter").warning(
+            f"Error detecting encoding for {file_path}: {e}"
+        )
         return "us-ascii", 0.0
 
 
@@ -54,9 +61,7 @@ def convert_special_characters(text, filename, logger):
         if old in text:
             count = text.count(old)
             text = text.replace(old, new)
-            logger.info(
-                f"Replaced {count} '{repr(old)}' with '{repr(new)}' in {filename}"
-            )
+            logger.info(f"Replaced {count} '{old!r}' with '{new!r}' in {filename}")
 
     # Process each character for special conversions
     cleaned_text = ""
@@ -144,13 +149,13 @@ def read_file_with_fallback(filename, logger):
                 logger.error(
                     f"Failed to read {filename} with all attempted encodings: {encodings_to_try}"
                 )
-                raise e
+                raise
             logger.warning(
                 f"Failed to read {filename} with {encoding}: {e}. Trying next encoding..."
             )
-        except Exception as e:
+        except OSError as e:
             logger.error(f"Unexpected error reading {filename}: {e}")
-            raise e
+            raise
 
     # This should not be reached, but for safety
     raise UnicodeDecodeError(
@@ -163,7 +168,10 @@ def merge_cide_files(input_dir, output_file):
     Merge CIDE.* files in alphabetical order into a single UTF-8 encoded file
     with comprehensive encoding handling and logging
     """
-    log_file = os.path.splitext(os.path.basename(output_file))[0] + "_cide2tabfile.log"
+    log_file = os.path.join(
+        os.path.dirname(os.path.abspath(output_file)),
+        os.path.splitext(os.path.basename(output_file))[0] + "_cide2tabfile.log",
+    )
     logger = setup_logging(log_file)
 
     try:
@@ -192,7 +200,7 @@ def merge_cide_files(input_dir, output_file):
             "¹_conversions": 0,
         }
 
-        with open(output_file, "w", encoding="utf-8") as outfile:
+        with open(output_file, "w", encoding="utf-8", newline="\n") as outfile:
             for i, filename in enumerate(file_list, 1):
                 file_basename = os.path.basename(filename)
                 logger.info(f"Processing file {i}/{len(file_list)}: {file_basename}")
@@ -224,7 +232,7 @@ def merge_cide_files(input_dir, output_file):
                 except UnicodeDecodeError as e:
                     logger.error(f"Unicode decode error for {file_basename}: {e}")
                     stats["failed_files"] += 1
-                except Exception as e:
+                except OSError as e:
                     logger.error(f"Error processing {file_basename}: {e}")
                     stats["failed_files"] += 1
 
@@ -242,7 +250,7 @@ def merge_cide_files(input_dir, output_file):
 
         return stats["failed_files"] == 0
 
-    except Exception as e:
+    except OSError as e:
         logger.error(f"Error during merge process: {e}")
         return False
 
@@ -261,7 +269,10 @@ if __name__ == "__main__":
         sys.exit(1)
 
     success = merge_cide_files(input_dir, output_file)
-    log_file = os.path.splitext(os.path.basename(output_file))[0] + "_cide2tabfile.log"
+    log_file = os.path.join(
+        os.path.dirname(os.path.abspath(output_file)),
+        os.path.splitext(os.path.basename(output_file))[0] + "_cide2tabfile.log",
+    )
 
     if success:
         print(f"\nMerge completed successfully! Check {log_file} for details.")
