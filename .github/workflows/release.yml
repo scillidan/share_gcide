@@ -5,82 +5,127 @@ on:
     tags:
       - "*"
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Release version (e.g., v1.0.0)'
-        required: true
-        type: string
-        default: '0.54'
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  release-gnu:
+    name: Release (GNU GCIDE)
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v6
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
       with:
         persist-credentials: false
-
-    - name: Determine version
-      id: get_version
-      run: |
-        if [[ "${{ github.event_name }}" == "push" ]]; then
-          echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-        elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-          echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-        fi
-        echo "version: ${{ steps.get_version.outputs.version }}"
 
     - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y zip unzip
+        sudo apt-get install -y zip unzip shellcheck
 
-    - name: Set up Python
-      uses: actions/setup-python@v6
+    - name: Set up uv
+      uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9  # v7
+
+    - name: Set up just
+      uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3  # v4
+
+    - name: Set up mise
+      uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59  # v5.9.0
       with:
-        python-version: "3.12"
+        version: 2026.12.22
+        cache: false
 
-    - name: Install pyglossary and dependencies
-      run: pip install -r requirements.txt
+    - name: Run just check
+      run: just check
 
-    - name: (GCIDE) Download GCIDE files
-      env:
-        VERSION: ${{ steps.get_version.outputs.version }}
-      run: |
-        filename=gcide-${VERSION}
-        wget https://ftp.gnu.org/gnu/gcide/${filename}.zip
-        unzip ${filename}.zip
-        rm ${filename}.zip
-
-    - name: Build dictionaries with the shared local/Action script
-      env:
-        VERSION: ${{ steps.get_version.outputs.version }}
-      run: |
-        python scripts/check.py
-        python scripts/cide2tabfile.py "gcide-${VERSION}" "_gcide-${VERSION}.txt"
-        python scripts/build.py "_gcide-${VERSION}.txt" \
-          --version "$VERSION" \
-          --name GCIDE \
-          --prefix "gcide-${VERSION}" \
-          --out .
-
-    - name: Generate SHA256 checksums
-      run: |
-        for file in *.{txt,log,zip,slob}; do
-          sha256sum "$file" > "$file.sha256";
-        done
-
-    - name: Create GitHub Release
+    - name: Generate data
+      id: data
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        VERSION: ${{ steps.get_version.outputs.version }}
+      run: just gen --source gnu --data
+
+    - name: Check HTML and ANSI Tabfiles
+      run: |
+        V=$(cat download/gnu/.version)
+        html="data/gcide-$V.txt"
+        ansi="data/gcide-$V-ansi.txt"
+        uv run scripts/gen_tabfile_ansi.py "$html" "$ansi"
+        uv run scripts/check_tabfile.py "$html"
+        uv run scripts/check_tabfile_ansi.py "$ansi" "$html" --source gnu
+
+    - name: Build dictionaries
+      if: steps.data.outputs.new_release == 'true'
+      run: just gen --source gnu --dist
+
+    - name: Create GitHub Release
+      if: steps.data.outputs.new_release == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.data.outputs.version }}
       run: |
         gh release create "$VERSION" \
-          *.txt *.log *.zip *.slob \
+          dist/*.zip dist/*.slob dist/SHA256SUMS \
+          --title "$VERSION" \
+          --generate-notes
+
+  release-firedict:
+    name: Release (FireDict GCIDE)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+      with:
+        persist-credentials: false
+
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y zip unzip shellcheck
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9  # v7
+
+    - name: Set up just
+      uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3  # v4
+
+    - name: Set up mise
+      uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59  # v5.9.0
+      with:
+        version: 2026.12.22
+        cache: false
+
+    - name: Run just check
+      run: just check
+
+    - name: Generate data
+      id: data
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: just gen --source firedict --data
+
+    - name: Check HTML and ANSI Tabfiles
+      run: |
+        V=$(cat download/firedict/.version)
+        html="data/gcide-$V.txt"
+        ansi="data/gcide-$V-ansi.txt"
+        uv run scripts/firedict_gen_tabfile_ansi.py "$html" "$ansi"
+        uv run scripts/check_tabfile.py "$html"
+        uv run scripts/check_tabfile_ansi.py "$ansi" "$html" --source firedict
+
+    - name: Build dictionaries
+      if: steps.data.outputs.new_release == 'true'
+      run: just gen --source firedict --dist
+
+    - name: Create GitHub Release
+      if: steps.data.outputs.new_release == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.data.outputs.version }}
+      run: |
+        gh release create "$VERSION" \
+          dist/*.zip dist/*.slob dist/SHA256SUMS \
           --title "$VERSION" \
           --generate-notes
