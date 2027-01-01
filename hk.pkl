@@ -1,0 +1,31 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+fail_fast = false
+
+exclude = List(
+  "src/**",
+  "data/*.txt",
+  "download/**",
+  "dist/**",
+  ".venv/**",
+  ".ruff_cache/**",
+  "**/__pycache__/**"
+)
+
+local binary_excludes = List("*.png", "*.jpg", "*.ico", "*.zip", "*.slob", "*.dz", "*.dict")
+
+steps {
+  ["merge-conflict"] = Builtins.check_merge_conflict
+  ["large-files"] = (Builtins.check_added_large_files) { exclude = binary_excludes }
+  ["shebang"] = Builtins.check_executables_have_shebangs
+
+  ["ruff"] = Builtins.ruff
+  ["ruff-format"] = (Builtins.ruff_format) { depends = "ruff" }
+
+  ["shfmt"] = Builtins.shfmt
+  ["shellcheck"] = (Builtins.shellcheck) { check = "shellcheck -x {{files}}" }
+
+  ["trailing-whitespace"] = (Builtins.trailing_whitespace) { exclude = binary_excludes }
+  ["newlines"] = (Builtins.newlines) { exclude = binary_excludes }
+}
