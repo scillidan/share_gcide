@@ -1,8 +1,12 @@
+_*.txt
+*.log
 *.zip
-*.zip.sig
-*.txt
-!requirements.txt
+*.slob
 dist/
+download/
+data/*.txt
+data/*_check_tags.log
 .venv/
+.ruff_cache/
 __pycache__/
 *.pyc

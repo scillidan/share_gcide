@@ -1,4 +1,4 @@
-pyglossary
+pyglossary>=5.6
 lxml
 beautifulsoup4
 python-idzip
