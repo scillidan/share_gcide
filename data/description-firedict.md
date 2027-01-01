@@ -1,0 +1,1 @@
+The GNU Collaborative International Dictionary of English (GCIDE) via FireDict (https://tovotu.de/data/stardict/gcide.zip) | Copyright (C) 1992-2021 Patrick J. Cassidy; Copyright (C) 2012-2024 Sergey Poznyakoff | Licensed under GNU General Public License version 3 or (at your option) any later version (GPL-3.0-or-later)
